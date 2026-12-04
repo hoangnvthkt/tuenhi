@@ -132,35 +132,38 @@ export function PurchaseSupplierPicker({
           </button>
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-teal-800">
         {canRead && supplierId ? (
           <Link
             to={`/more/suppliers/${supplierId}`}
-            className="text-xs font-semibold text-teal-800 hover:underline"
+            aria-label="Mở chi tiết Nhà cung cấp"
+            className="inline-flex min-h-11 items-center"
           >
-            Mở chi tiết Nhà cung cấp
+            Chi tiết
           </Link>
         ) : null}
         {editable && canManage ? (
           <>
-            <button
-              type="button"
-              disabled={!online}
-              onClick={() => openEditor(null)}
-              className="min-h-11 text-sm font-semibold text-teal-800"
-            >
-              Thêm nhà cung cấp
-            </button>
             {supplierId ? (
               <button
                 type="button"
+                aria-label="Sửa nhà cung cấp"
                 disabled={!online || !selected}
                 onClick={() => selected && openEditor(selected)}
-                className="min-h-11 text-sm font-semibold text-teal-800"
+                className="min-h-11"
               >
-                Sửa nhà cung cấp
+                Sửa
               </button>
             ) : null}
+            <button
+              type="button"
+              aria-label="Thêm nhà cung cấp"
+              disabled={!online}
+              onClick={() => openEditor(null)}
+              className="min-h-11"
+            >
+              + Thêm mới
+            </button>
           </>
         ) : null}
       </div>
