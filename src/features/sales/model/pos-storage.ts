@@ -37,6 +37,7 @@ const cartItemSchema = z.object({
   onHandQty: z.string().regex(SIGNED_INTEGER_FINAL).max(19),
   primaryImagePath: z.string().max(500).nullable().optional(),
   unitDiscountAmount: z.string().regex(MONEY_FINAL).max(24).optional(),
+  note: z.string().max(500).nullable().optional(),
 });
 
 const emptyOrUuid = z.union([z.literal(''), z.uuid()]);

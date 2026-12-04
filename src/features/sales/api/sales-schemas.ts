@@ -16,6 +16,7 @@ export const saleLineSchema = z.object({
   allocatedOrderDiscount: z.string(),
   netAmount: z.string(),
   lineOrder: z.number().int(),
+  note: z.string().nullable().optional(),
 });
 
 export const saleSchema = z.object({
@@ -157,4 +158,5 @@ export type CartLine = {
   quantity: string;
   lineDiscountAmount: string;
   lineOrder: number;
+  note?: string | null;
 };

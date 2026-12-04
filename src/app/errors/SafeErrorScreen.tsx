@@ -2,8 +2,10 @@ import { reloadFresh } from '../bootstrap/fresh-reload';
 
 export function SafeErrorScreen({
   title = 'Ứng dụng gặp sự cố khi hiển thị trang',
+  detail,
 }: {
   title?: string;
+  detail?: string;
 }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-slate-50 p-6">
@@ -23,6 +25,9 @@ export function SafeErrorScreen({
         >
           Tải lại ứng dụng
         </button>
+        {detail ? (
+          <p className="mt-3 text-sm text-slate-600">{detail}</p>
+        ) : null}
       </section>
     </main>
   );

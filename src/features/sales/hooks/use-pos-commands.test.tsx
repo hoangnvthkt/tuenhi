@@ -697,7 +697,11 @@ it('holds an order and starts a new cart instead of staying on the draft', async
         api: { saveDraft } as unknown as SalesApi,
         online: true,
         userId,
-        items: draft.lines.map((line) => ({ ...line, onHandQty: '1' })),
+        items: draft.lines.map((line, index) => ({
+          ...line,
+          onHandQty: '1',
+          note: index === 0 ? '  Uống sau ăn ' : '',
+        })),
         draft: null,
         customerId: '',
         channelId: draft.salesChannelId,
@@ -716,6 +720,7 @@ it('holds an order and starts a new cart instead of staying on the draft', async
   await act(() => result.current.save({ startNew: true }));
 
   expect(saveDraft).toHaveBeenCalledOnce();
+  expect(saveDraft.mock.calls[0]![0].lines[0].note).toBe('Uống sau ăn');
   expect(onStartNew).toHaveBeenCalledOnce();
   expect(setDraft).not.toHaveBeenCalled();
   expect(setItems).not.toHaveBeenCalled();
@@ -883,4 +888,76 @@ it('keeps a parked new cart that still has lines after holding another order', a
   await act(() => result.current.save({ startNew: true }));
   expect(onStartNew).toHaveBeenCalledOnce();
   expect(localStorage.getItem(key)).not.toBeNull();
+});
+
+it('drops a new-cart copy of the held order instead of restoring it', async () => {
+  const parked = {
+    version: 2,
+    userId,
+    identity: { kind: 'NEW' },
+    serverVersion: 2,
+    revision: 1,
+    updatedAt: '2026-11-20T00:00:00.000Z',
+    lastWriterTabId: '80000000-0000-4000-8000-000000000001',
+    items: [
+      {
+        productId: '50000000-0000-4000-8000-000000000001',
+        productName: 'Sản phẩm thử',
+        sku: 'SP001',
+        unitName: 'cái',
+        quantity: '1',
+        unitSalePrice: '100000',
+        lineDiscountAmount: '0',
+        lineOrder: 0,
+        onHandQty: '1',
+      },
+    ],
+    channelId: '',
+    customerId: '',
+    orderDiscount: '0',
+    note: '',
+  };
+  const key = posCartSnapshotStorageKey(userId, { kind: 'NEW' });
+  localStorage.setItem(key, JSON.stringify(parked));
+  const saveDraft = vi
+    .fn()
+    .mockResolvedValue({ sale: draft, priceRefreshed: false });
+  const onStartNew = vi.fn();
+  const { result } = renderHook(
+    () =>
+      usePosCommands({
+        api: { saveDraft } as unknown as SalesApi,
+        online: true,
+        userId,
+        saleId,
+        draft,
+        items: [
+          {
+            productId: '50000000-0000-4000-8000-000000000001',
+            productName: 'Sản phẩm thử',
+            sku: 'SP001',
+            unitName: 'cái',
+            quantity: '1',
+            unitSalePrice: '100000',
+            lineDiscountAmount: '0',
+            lineOrder: 0,
+            onHandQty: '10',
+          },
+        ],
+        customerId: '',
+        channelId: draft.salesChannelId,
+        orderDiscount: '0',
+        note: '',
+        canDiscount: true,
+        payment: null,
+        setDraft: vi.fn(),
+        setItems: vi.fn(),
+        setPayment: vi.fn(),
+        onStartNew,
+      }),
+    { wrapper },
+  );
+  await act(() => result.current.save({ startNew: true }));
+  expect(onStartNew).toHaveBeenCalledOnce();
+  expect(localStorage.getItem(key)).toBeNull();
 });

@@ -5,6 +5,7 @@ import { formatViNumber } from '@/shared/lib/numeric/canonical-number';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { formatPosMoney } from '../model/format-money';
 import { downloadDraftPdf } from '../model/sales-pdf';
+import { subtractMoney } from '../model/pos-totals';
 
 export function DraftPrintDialog({
   document: receipt,
@@ -136,6 +137,9 @@ export function DraftPrintDialog({
                       {line.sku} · {line.unitName} ·{' '}
                       {formatPosMoney(line.unitSalePrice)}
                     </p>
+                    {line.note ? (
+                      <p className="whitespace-pre-wrap">{line.note}</p>
+                    ) : null}
                   </td>
                   <td className="p-2 text-right">
                     {formatViNumber(line.quantity)}
@@ -150,11 +154,14 @@ export function DraftPrintDialog({
           <dl className="space-y-1">
             <div className="flex justify-between gap-3">
               <dt>Tiền hàng</dt>
-              <dd>{formatPosMoney(receipt.totals.subtotal)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Giảm dòng</dt>
-              <dd>{formatPosMoney(receipt.totals.lineDiscountTotal)}</dd>
+              <dd>
+                {formatPosMoney(
+                  subtractMoney(
+                    receipt.totals.subtotal,
+                    receipt.totals.lineDiscountTotal,
+                  ),
+                )}
+              </dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt>Giảm toàn đơn</dt>

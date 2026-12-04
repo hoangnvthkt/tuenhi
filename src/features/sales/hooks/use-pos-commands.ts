@@ -154,8 +154,10 @@ export function usePosCommands({
   const startFreshCart = (finishedSaleId: string) => {
     if (userId) {
       removePosCartSnapshot(userId, { kind: 'DRAFT', saleId: finishedSaleId });
-      // A new cart without lines only carries leftovers (customer, discount, note).
-      if (readPosCartSnapshot(userId, { kind: 'NEW' })?.items.length === 0)
+      // A new cart without lines only carries leftovers (customer, discount, note);
+      // one tied to a server draft is a copy of the order just held or sold.
+      const parked = readPosCartSnapshot(userId, { kind: 'NEW' });
+      if (parked?.items.length === 0 || parked?.serverVersion != null)
         removePosCartSnapshot(userId, { kind: 'NEW' });
     }
     onStartNew();
@@ -202,6 +204,7 @@ export function usePosCommands({
           quantity: item.quantity,
           lineDiscountAmount: canDiscount ? item.lineDiscountAmount : '0',
           lineOrder: index,
+          note: item.note?.trim() || null,
         })),
         orderDiscount: canDiscount ? orderDiscount : '0',
         note,

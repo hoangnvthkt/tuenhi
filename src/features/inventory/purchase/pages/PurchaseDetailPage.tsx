@@ -398,8 +398,11 @@ export function PurchaseDetailPage({
     if (!online || busy || loading || loadFailed || supplierEditing) return;
     const validated = validatePurchaseDraftLines(lines);
     if (!validated.ok) {
+      const missing = lines.findIndex((line) => !line.productId);
       setError(
-        'Mỗi sản phẩm chỉ được chọn một lần, có số lượng và đơn giá nhập lớn hơn 0.',
+        missing >= 0
+          ? `Dòng ${missing + 1} chưa chọn sản phẩm.`
+          : 'Mỗi sản phẩm chỉ được chọn một lần, có số lượng và đơn giá nhập lớn hơn 0.',
       );
       return;
     }

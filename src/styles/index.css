@@ -792,7 +792,8 @@ textarea {
   --pos-blue: #006fee;
   min-height: calc(100dvh - 140px);
   margin: -24px -16px;
-  padding-bottom: 180px;
+  /* Room for the fixed checkout bar, so the last line and the order note stay reachable. */
+  padding-bottom: calc(250px + env(safe-area-inset-bottom));
   background: #efefef;
   color: #17191c;
 }

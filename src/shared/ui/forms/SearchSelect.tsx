@@ -146,7 +146,12 @@ export function SearchSelect<T extends Option, C>({
         {chosen ? labelFor(chosen) : value ? 'Đang tải lựa chọn…' : emptyLabel}
       </p>
       {open && !disabled ? (
-        <div className="mt-1 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+        <div
+          // Safari does not focus tapped buttons, so the input's blur would close
+          // the list before the tap lands. Keeping focus lets the choice register.
+          onMouseDown={(event) => event.preventDefault()}
+          className="mt-1 rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
+        >
           <button
             type="button"
             onClick={() => choose(null)}

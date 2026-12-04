@@ -69,7 +69,7 @@ export function CartPanel({
   saving: boolean;
   onUpdateLine: (
     id: string,
-    field: 'quantity' | 'unitDiscountAmount',
+    field: 'quantity' | 'unitDiscountAmount' | 'note',
     value: string,
   ) => void;
   onRemoveLine: (id: string) => void;
@@ -129,13 +129,6 @@ export function CartPanel({
               ))}
             </select>
           </label>
-          <textarea
-            aria-label="Ghi chú đơn hàng"
-            value={note}
-            onChange={(event) => onNoteChange(event.target.value)}
-            placeholder="Ghi chú (nếu có)"
-            className="min-h-20 w-full rounded-lg border border-slate-300 p-3"
-          />
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between">
               <dt>Tiền hàng</dt>
@@ -273,6 +266,17 @@ export function CartPanel({
                     </span>
                   </p>
                 ) : null}
+                <input
+                  type="text"
+                  aria-label={`Ghi chú ${item.productName}`}
+                  placeholder="Ghi chú"
+                  maxLength={500}
+                  value={item.note ?? ''}
+                  onChange={(event) =>
+                    onUpdateLine(item.productId, 'note', event.target.value)
+                  }
+                  className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                />
                 {item.onHandQty.startsWith('-') ? (
                   <p className="mt-1 text-xs text-amber-800">
                     Tồn {formatViDecimal(item.onHandQty, 0)} {item.unitName}
@@ -291,7 +295,20 @@ export function CartPanel({
           <p className="py-16 text-center text-sm text-slate-500">
             Chưa có sản phẩm trong giỏ.
           </p>
-        ) : null}
+        ) : (
+          <label className="mb-3 block rounded-lg bg-white p-3 text-sm font-medium">
+            <span>Ghi chú đơn hàng</span>
+            <textarea
+              aria-label="Ghi chú đơn hàng"
+              value={note}
+              maxLength={2000}
+              onChange={(event) => onNoteChange(event.target.value)}
+              placeholder="Ghi chú (nếu có)"
+              rows={2}
+              className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-3"
+            />
+          </label>
+        )}
       </div>
       <div className="pos-tools">
         <button
