@@ -1,10 +1,7 @@
 import { usePrivateQueryKey } from '@/features/auth';
-import { useEffect, useState } from 'react';
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { SearchSelect } from '@/shared/ui/forms/SearchSelect';
 import { Link } from 'react-router';
 import {
   SupplierForm,
@@ -41,8 +38,6 @@ export function PurchaseSupplierPicker({
 }) {
   const privateKey = usePrivateQueryKey();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [editor, setEditor] = useState<{ item: SupplierItem | null } | null>(
     null,
   );
@@ -56,28 +51,7 @@ export function PurchaseSupplierPicker({
     setEditor(null);
     onEditingChange(false);
   };
-  useEffect(() => {
-    const timeout = window.setTimeout(
-      () => setDebouncedSearch(search.trim()),
-      250,
-    );
-    return () => window.clearTimeout(timeout);
-  }, [search]);
-  const suppliers = useInfiniteQuery({
-    queryKey: privateKey(...['purchase-suppliers', debouncedSearch]),
-    queryFn: ({ pageParam }) =>
-      api.listSuppliers({
-        search: debouncedSearch,
-        cursor: pageParam,
-        limit: 30,
-      }),
-    initialPageParam: undefined as DirectoryCursor | undefined,
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    enabled: canRead && editable,
-    retry: false,
-  });
-  const matches = suppliers.data?.pages.flatMap((page) => page.items) ?? [];
-  const known = [savedSupplier, ...seeds, ...matches].find(
+  const known = [savedSupplier, ...seeds].find(
     (item) => item?.id === supplierId,
   );
   const selectedQuery = useQuery({
@@ -87,9 +61,6 @@ export function PurchaseSupplierPicker({
     retry: false,
   });
   const selected = known ?? selectedQuery.data;
-  const options = new Map(matches.map((item) => [item.id, item]));
-  if (selected) options.set(selected.id, selected);
-  const loadError = suppliers.isError || selectedQuery.isError;
   const savingApi: DirectoryApi = {
     ...api,
     async saveSupplier(input) {
@@ -117,72 +88,49 @@ export function PurchaseSupplierPicker({
   return (
     <div className="space-y-2">
       {editable && canRead ? (
-        <label className="block text-sm font-semibold">
-          Tìm nhà cung cấp
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Tên, mã hoặc số điện thoại"
-            className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3"
-          />
-        </label>
-      ) : null}
-      <label className="block text-sm font-semibold">
-        Nhà cung cấp
-        <select
-          aria-label="Nhà cung cấp"
-          value={supplierId}
-          disabled={!editable || !canRead}
-          onChange={(event) => onChange(event.target.value)}
-          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3"
-        >
-          <option value="">Không chọn</option>
-          {supplierId && !selected ? (
-            <option value={supplierId}>
-              {supplierName || 'Nhà cung cấp đã chọn'}
-            </option>
-          ) : null}
-          {[...options.values()].map((item) => (
-            <option key={item.id} value={item.id} disabled={!item.isActive}>
-              {item.name}
-              {item.isActive ? '' : ' (ngừng hoạt động)'}
-            </option>
-          ))}
-        </select>
-      </label>
-      {suppliers.isFetching || selectedQuery.isFetching ? (
-        <p role="status" className="text-sm text-slate-600">
-          Đang tải nhà cung cấp…
+        <SearchSelect<SupplierItem, DirectoryCursor>
+          label="Nhà cung cấp"
+          value={supplierId || null}
+          selected={
+            selected ??
+            (supplierId && supplierName
+              ? ({ id: supplierId, name: supplierName } as SupplierItem)
+              : null)
+          }
+          queryKey={privateKey('purchase-suppliers')}
+          load={async (search, cursor) => {
+            const page = await api.listSuppliers({ search, cursor, limit: 30 });
+            // Inactive suppliers cannot be chosen for a new receipt.
+            return {
+              items: page.items.filter((item) => item.isActive),
+              nextCursor: page.nextCursor ?? null,
+            };
+          }}
+          labelFor={(item) => item.name}
+          emptyLabel="Không chọn"
+          onChange={(item) => onChange(item?.id ?? '')}
+        />
+      ) : (
+        <p className="text-sm font-semibold">
+          Nhà cung cấp
+          <span className="mt-2 block font-normal">
+            {selected?.name ??
+              supplierName ??
+              (supplierId ? 'Nhà cung cấp đã chọn' : 'Không chọn')}
+          </span>
         </p>
-      ) : null}
-      {loadError ? (
+      )}
+      {selectedQuery.isError ? (
         <div role="alert" className="text-sm text-red-700">
           Không thể tải nhà cung cấp. Lựa chọn hiện tại được giữ nguyên.
           <button
             type="button"
-            onClick={() => {
-              if (suppliers.isError) void suppliers.refetch();
-              if (selectedQuery.isError) void selectedQuery.refetch();
-            }}
+            onClick={() => void selectedQuery.refetch()}
             className="ml-2 min-h-11 font-semibold underline"
           >
             Thử lại nhà cung cấp
           </button>
         </div>
-      ) : suppliers.isSuccess &&
-        !suppliers.isFetching &&
-        matches.length === 0 ? (
-        <p className="text-sm text-slate-600">Không có nhà cung cấp phù hợp.</p>
-      ) : null}
-      {editable && suppliers.hasNextPage ? (
-        <button
-          type="button"
-          disabled={suppliers.isFetchingNextPage}
-          onClick={() => void suppliers.fetchNextPage()}
-          className="min-h-11 text-sm font-semibold text-teal-800"
-        >
-          Xem thêm nhà cung cấp
-        </button>
       ) : null}
       <div className="flex flex-wrap gap-3">
         {canRead && supplierId ? (
