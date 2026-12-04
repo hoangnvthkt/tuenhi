@@ -348,17 +348,26 @@ describe('Purchase feedback fixes', () => {
       directoryApi: { listSuppliers },
       explorerApi: { supplierDetail: vi.fn().mockResolvedValue(supplier) },
     });
-    expect(
-      await screen.findByRole('option', { name: supplier.name }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id);
-    await user.type(screen.getByLabelText('Tìm nhà cung cấp'), '150');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+        supplier.name,
+      ),
+    );
+    await user.type(
+      screen.getByRole('combobox', { name: 'Nhà cung cấp' }),
+      '150',
+    );
     await waitFor(() =>
       expect(listSuppliers).toHaveBeenCalledWith(
         expect.objectContaining({ search: '150' }),
       ),
     );
-    expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id);
+    expect(
+      await screen.findByRole('option', { name: supplier.name }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+      supplier.name,
+    );
   });
 
   it('distinguishes failed supplier loading from empty results and retries', async () => {
@@ -368,12 +377,13 @@ describe('Purchase feedback fixes', () => {
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue({ items: [supplier], nextCursor: null });
     renderPage(ownerPermissions, true, { directoryApi: { listSuppliers } });
-    expect(
-      await screen.findByText(/Không thể tải nhà cung cấp/),
-    ).toBeInTheDocument();
     await user.click(
-      screen.getByRole('button', { name: 'Thử lại nhà cung cấp' }),
+      await screen.findByRole('combobox', { name: 'Nhà cung cấp' }),
     );
+    expect(
+      await screen.findByText('Không thể tải danh sách.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(
       await screen.findByRole('option', { name: supplier.name }),
     ).toBeInTheDocument();
@@ -400,23 +410,25 @@ describe('Purchase feedback fixes', () => {
       directoryApi: { listSuppliers },
       explorerApi: { supplierDetail: vi.fn().mockResolvedValue(supplier) },
     });
+    const combobox = await screen.findByRole('combobox', {
+      name: 'Nhà cung cấp',
+    });
+    await user.click(combobox);
+    await user.click(await screen.findByRole('button', { name: 'Tải thêm' }));
     await user.click(
-      await screen.findByRole('button', { name: 'Xem thêm nhà cung cấp' }),
+      await screen.findByRole('option', { name: supplier.name }),
     );
-    await screen.findByRole('option', { name: supplier.name });
     expect(listSuppliers).toHaveBeenCalledWith(
       expect.objectContaining({ cursor }),
     );
-    await user.selectOptions(
-      screen.getByLabelText('Nhà cung cấp'),
-      supplier.id,
+    expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+      supplier.name,
     );
-    await user.type(screen.getByLabelText('Tìm nhà cung cấp'), 'không khớp');
-    await screen.findByText('Không có nhà cung cấp phù hợp.');
-    expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id);
-    expect(
-      await screen.findByRole('option', { name: supplier.name }),
-    ).toBeInTheDocument();
+    await user.type(combobox, 'không khớp');
+    await screen.findByText('Không tìm thấy kết quả.');
+    expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+      supplier.name,
+    );
   });
 
   it('keeps a failed exact supplier selection visible without exposing management to read-only staff', async () => {
@@ -435,10 +447,9 @@ describe('Purchase feedback fixes', () => {
       },
     );
     await screen.findByText(/Không thể tải nhà cung cấp/);
-    expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id);
-    expect(
-      screen.getByRole('option', { name: supplier.name }),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+      supplier.name,
+    );
     expect(
       screen.queryByRole('button', { name: 'Thêm nhà cung cấp' }),
     ).not.toBeInTheDocument();
@@ -494,7 +505,9 @@ describe('Purchase feedback fixes', () => {
       within(editor).getByRole('button', { name: 'Lưu nhà cung cấp' }),
     );
     await waitFor(() =>
-      expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id),
+      expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+        'NCC mới',
+      ),
     );
     expect(screen.getByLabelText('Ghi chú')).toHaveValue('Giữ lại ghi chú');
     expect(inventoryApi.save).not.toHaveBeenCalled();
@@ -533,9 +546,11 @@ describe('Purchase feedback fixes', () => {
     await user.click(
       within(editor).getByRole('button', { name: 'Lưu nhà cung cấp' }),
     );
-    expect(
-      await screen.findByRole('option', { name: 'Tên đã sửa' }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+        'Tên đã sửa',
+      ),
+    );
     expect(saveSupplier).toHaveBeenCalledWith(
       expect.objectContaining({ supplierId: supplier.id, expectedVersion: 2 }),
     );
@@ -744,10 +759,11 @@ describe('PurchaseDetailPage cost boundary', () => {
       </SessionContextValue.Provider>,
     );
 
-    expect(
-      await screen.findByRole('option', { name: 'NCC prefill' }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('Nhà cung cấp')).toHaveValue(supplier.id);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nhà cung cấp đã chọn')).toHaveTextContent(
+        'NCC prefill',
+      ),
+    );
     expect(
       await screen.findByText('SP-PREFILL — Sản phẩm prefill'),
     ).toBeInTheDocument();
