@@ -900,6 +900,7 @@ export type Database = {
           line_discount_amount: number;
           line_order: number;
           net_amount: number;
+          note: string | null;
           product_id: string;
           product_name: string;
           quantity: number;
@@ -916,6 +917,7 @@ export type Database = {
           line_discount_amount?: number;
           line_order: number;
           net_amount: number;
+          note?: string | null;
           product_id: string;
           product_name: string;
           quantity: number;
@@ -932,6 +934,7 @@ export type Database = {
           line_discount_amount?: number;
           line_order?: number;
           net_amount?: number;
+          note?: string | null;
           product_id?: string;
           product_name?: string;
           quantity?: number;
