@@ -531,7 +531,7 @@ export function PurchaseDetailPage({
                 type="datetime-local"
                 value={receivedAt}
                 onChange={(e) => setReceivedAt(e.target.value)}
-                className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                className="mt-1 block min-h-11 w-full min-w-0 appearance-none rounded-lg border border-slate-300 bg-white px-3"
               />
             </label>
           </div>
