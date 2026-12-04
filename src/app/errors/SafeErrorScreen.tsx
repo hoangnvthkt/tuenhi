@@ -26,7 +26,7 @@ export function SafeErrorScreen({
           Tải lại ứng dụng
         </button>
         {detail ? (
-          <p className="mt-4 text-xs text-slate-400">{detail}</p>
+          <p className="mt-3 text-sm text-slate-600">{detail}</p>
         ) : null}
       </section>
     </main>

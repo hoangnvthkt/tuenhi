@@ -275,7 +275,7 @@ export function CartPanel({
                   onChange={(event) =>
                     onUpdateLine(item.productId, 'note', event.target.value)
                   }
-                  className="pos-line-note"
+                  className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3"
                 />
                 {item.onHandQty.startsWith('-') ? (
                   <p className="mt-1 text-xs text-amber-800">
@@ -296,7 +296,7 @@ export function CartPanel({
             Chưa có sản phẩm trong giỏ.
           </p>
         ) : (
-          <label className="pos-order-note">
+          <label className="mb-3 block rounded-lg bg-white p-3 text-sm font-medium">
             <span>Ghi chú đơn hàng</span>
             <textarea
               aria-label="Ghi chú đơn hàng"
@@ -305,6 +305,7 @@ export function CartPanel({
               onChange={(event) => onNoteChange(event.target.value)}
               placeholder="Ghi chú (nếu có)"
               rows={2}
+              className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-3"
             />
           </label>
         )}

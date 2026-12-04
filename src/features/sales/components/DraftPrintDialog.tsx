@@ -138,7 +138,7 @@ export function DraftPrintDialog({
                       {formatPosMoney(line.unitSalePrice)}
                     </p>
                     {line.note ? (
-                      <p className="whitespace-pre-wrap italic">{line.note}</p>
+                      <p className="whitespace-pre-wrap">{line.note}</p>
                     ) : null}
                   </td>
                   <td className="p-2 text-right">
