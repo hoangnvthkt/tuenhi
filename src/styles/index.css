@@ -792,7 +792,8 @@ textarea {
   --pos-blue: #006fee;
   min-height: calc(100dvh - 140px);
   margin: -24px -16px;
-  padding-bottom: 180px;
+  /* Room for the fixed checkout bar, so the last line and the order note stay reachable. */
+  padding-bottom: calc(250px + env(safe-area-inset-bottom));
   background: #efefef;
   color: #17191c;
 }
@@ -1057,6 +1058,38 @@ textarea {
 }
 .pos-line-options > * + * {
   margin-top: 8px;
+}
+.pos-line-note {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 10px;
+  border-radius: 8px;
+  padding: 4px 10px;
+  background: #f5f6f8;
+  font-size: 16px;
+}
+.pos-line-note::placeholder,
+.pos-order-note textarea::placeholder {
+  color: #9aa1a9;
+}
+.pos-order-note {
+  display: block;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: 13px;
+  background: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pos-order-note textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f5f6f8;
+  font-size: 16px;
+  font-weight: 400;
 }
 .pos-tools {
   display: none;

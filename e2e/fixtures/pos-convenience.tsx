@@ -56,6 +56,7 @@ export function Demo() {
   };
 
   const [orderDiscount, setOrderDiscount] = useState('0');
+  const [note, setNote] = useState('');
   const [payment, setPayment] = useState<PosPaymentMethod | null>(null);
   const [confirmed, setConfirmed] = useState(0);
   return (
@@ -105,7 +106,7 @@ export function Demo() {
               channelId=""
               customerId=""
               orderDiscount={orderDiscount}
-              note=""
+              note={note}
               {...calculatePosTotals(items, orderDiscount)}
               canDiscount
               online
@@ -115,9 +116,11 @@ export function Demo() {
                   items.map((i) =>
                     i.productId !== id
                       ? i
-                      : field === 'quantity'
-                        ? withLineQuantity(i, value)
-                        : withUnitDiscount(i, value),
+                      : field === 'note'
+                        ? { ...i, note: value }
+                        : field === 'quantity'
+                          ? withLineQuantity(i, value)
+                          : withUnitDiscount(i, value),
                   ),
                 )
               }
@@ -127,7 +130,7 @@ export function Demo() {
               onChannelChange={() => {}}
               onCustomerChange={() => {}}
               onOrderDiscountChange={setOrderDiscount}
-              onNoteChange={() => {}}
+              onNoteChange={setNote}
               onSave={() => {}}
               onPrint={() => {}}
               onCheckout={() => setPayment('CASH')}

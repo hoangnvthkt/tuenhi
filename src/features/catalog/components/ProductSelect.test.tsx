@@ -114,3 +114,25 @@ it('visibly highlights and scrolls the keyboard candidate before Enter selects i
     expect.objectContaining({ id: '15' }),
   );
 });
+
+it('keeps the list open through a Safari tap so the product is chosen', async () => {
+  mocks.list.mockResolvedValue({
+    items: [{ id: 'bp', name: 'Bổ phổi', sku: 'SP1', isActive: true }],
+    nextCursor: null,
+  });
+  const onChange = vi.fn();
+  renderWithQueryClient(
+    <ProductSelect label="Sản phẩm" value="" onChange={onChange} />,
+  );
+  const input = screen.getByRole('combobox');
+  fireEvent.change(input, { target: { value: 'Bổ phổi' } });
+  const item = await screen.findByRole('option', { name: 'SP1 — Bổ phổi' });
+  // Safari blurs the input on tap (buttons never take focus) unless the
+  // mousedown default is prevented; then the click reaches the option.
+  if (fireEvent.mouseDown(item)) fireEvent.blur(input, { relatedTarget: null });
+  fireEvent.click(item);
+  expect(onChange).toHaveBeenCalledWith(
+    'bp',
+    expect.objectContaining({ id: 'bp' }),
+  );
+});

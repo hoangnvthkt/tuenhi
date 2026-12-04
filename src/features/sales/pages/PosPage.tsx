@@ -42,6 +42,7 @@ import {
   readPosCartSnapshot,
   refreshPosEditorLease,
   releasePosEditorLease,
+  removePosCartSnapshot,
   resolvePosCartSnapshot,
   writeOwnedPosCartSnapshot,
   type PosCartIdentity,
@@ -313,7 +314,10 @@ export function PosPage() {
         migrated && !migrated.invalidPayload
           ? migrated.snapshot
           : readPosCartSnapshot(userId, identity);
-      if (snapshot) restoreSnapshot(snapshot);
+      // Older builds could leave a held or sold order's copy in the new cart.
+      if (snapshot?.serverVersion != null)
+        removePosCartSnapshot(userId, identity);
+      else if (snapshot) restoreSnapshot(snapshot);
       setCartWarning(
         migrated?.invalidPayload
           ? 'INVALID_PAYLOAD'
@@ -387,6 +391,10 @@ export function PosPage() {
     }
     const userId = session?.userId;
     if (!userId || !workspaceReady || !canEdit) return;
+    // A server draft never belongs to the new cart: this is the render between
+    // saving a new cart and moving to its draft route, which must not copy the
+    // sold or held lines back into the new cart.
+    if (identity.kind === 'NEW' && draft?.version != null) return;
     const nextRevision = revisionRef.current + 1;
     const saved = writeOwnedPosCartSnapshot({
       snapshot: {
@@ -504,9 +512,15 @@ export function PosPage() {
   };
   const update = (
     id: string,
-    field: 'quantity' | 'unitDiscountAmount',
+    field: 'quantity' | 'unitDiscountAmount' | 'note',
     value: string,
   ) => {
+    if (field === 'note') {
+      setItems((current) =>
+        current.map((x) => (x.productId === id ? { ...x, note: value } : x)),
+      );
+      return;
+    }
     if (field === 'quantity' && value === '0') {
       setItems((current) => current.filter((item) => item.productId !== id));
       return;

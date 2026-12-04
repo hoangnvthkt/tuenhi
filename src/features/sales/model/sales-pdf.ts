@@ -6,6 +6,7 @@ import {
   compareCanonicalNumbers,
 } from '@/shared/lib/numeric/canonical-number';
 import { formatPosMoney } from './format-money';
+import { subtractMoney } from './pos-totals';
 
 export async function createSalesPdf(definition: TDocumentDefinitions) {
   const pdfModule = await import('pdfmake/build/pdfmake');
@@ -42,7 +43,9 @@ export function buildInvoicePdf(invoice: Invoice): TDocumentDefinitions {
           body: [
             ['Sản phẩm', 'SL', 'Thành tiền'],
             ...invoice.lines.map((line) => [
-              line.productName,
+              line.note
+                ? `${line.productName}\n${line.note}`
+                : line.productName,
               formatViNumber(line.quantity),
               formatCashAmount(line.netAmount),
             ]),
@@ -121,7 +124,7 @@ export function buildDraftPdf(document: DraftPrint): TDocumentDefinitions {
           body: [
             ['Sản phẩm', 'SL', 'Đơn giá', 'Thành tiền'],
             ...document.lines.map((line) => [
-              `${line.productName}\n${line.sku} · ${line.unitName}`,
+              `${line.productName}\n${line.sku} · ${line.unitName}${line.note ? `\n${line.note}` : ''}`,
               formatViNumber(line.quantity),
               formatPosMoney(line.unitSalePrice),
               formatPosMoney(line.netAmount),
@@ -130,11 +133,8 @@ export function buildDraftPdf(document: DraftPrint): TDocumentDefinitions {
         },
       },
       {
-        text: `Tiền hàng: ${formatPosMoney(document.totals.subtotal)}`,
+        text: `Tiền hàng: ${formatPosMoney(subtractMoney(document.totals.subtotal, document.totals.lineDiscountTotal))}`,
         margin: [0, 12, 0, 0],
-      },
-      {
-        text: `Giảm dòng: ${formatPosMoney(document.totals.lineDiscountTotal)}`,
       },
       {
         text: `Giảm toàn đơn: ${formatPosMoney(document.totals.orderDiscountTotal)}`,

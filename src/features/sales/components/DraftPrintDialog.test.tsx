@@ -14,7 +14,10 @@ describe('DraftPrintDialog', () => {
     render(<DraftPrintDialog document={draftPrintFixture} onClose={vi.fn()} />);
     expect(screen.getByText('PHIẾU TẠM TÍNH — CHƯA THANH TOÁN')).toBeVisible();
     expect(screen.getByText('Sữa hộp dưỡng chất')).toBeVisible();
-    expect(screen.getAllByText(/97\.000/)).toHaveLength(2);
+    // Items total is after line discounts; there is no separate line-discount row.
+    expect(screen.getAllByText(/97\.000/)).toHaveLength(3);
+    expect(screen.queryByText('Giảm dòng')).not.toBeInTheDocument();
+    expect(screen.getByText('Giảm toàn đơn')).toBeVisible();
     expect(print).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'In nhiệt' }));
     expect(print).toHaveBeenCalledOnce();

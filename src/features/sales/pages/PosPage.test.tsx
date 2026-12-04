@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,7 +11,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PosPage } from './PosPage';
-import { acquirePosEditorLease } from '../model/pos-storage';
+import {
+  acquirePosEditorLease,
+  posCartSnapshotStorageKey,
+} from '../model/pos-storage';
 
 const mocks = vi.hoisted(() => ({
   preparePrint: vi.fn(),
@@ -23,6 +27,9 @@ const mocks = vi.hoisted(() => ({
   listBundles: vi.fn(),
   salesList: vi.fn(),
   salesDetail: vi.fn(),
+  commandArgs: null as null | {
+    setDraft: (draft: unknown) => void;
+  },
 }));
 
 const channels = [
@@ -90,18 +97,21 @@ vi.mock('../api/sales-api', () => ({
 }));
 
 vi.mock('../hooks/use-pos-commands', () => ({
-  usePosCommands: () => ({
-    preparePrint: mocks.preparePrint,
-    checkoutPending: mocks.checkoutPending,
-    reconcilePayment: mocks.reconcilePayment,
-    pendingPayment: { total: '100000', method: 'BANK_TRANSFER' },
-    provisionalDocument: null,
-    closePrint: vi.fn(),
-    discard: vi.fn(),
-    pay: vi.fn(),
-    save: vi.fn(),
-    saving: false,
-  }),
+  usePosCommands: (args: { setDraft: (draft: unknown) => void }) => {
+    mocks.commandArgs = args;
+    return {
+      preparePrint: mocks.preparePrint,
+      checkoutPending: mocks.checkoutPending,
+      reconcilePayment: mocks.reconcilePayment,
+      pendingPayment: { total: '100000', method: 'BANK_TRANSFER' },
+      provisionalDocument: null,
+      closePrint: vi.fn(),
+      discard: vi.fn(),
+      pay: vi.fn(),
+      save: vi.fn(),
+      saving: false,
+    };
+  },
 }));
 
 function renderPage(entry = '/pos') {
@@ -323,6 +333,28 @@ describe('PosPage', () => {
 
   it('focuses product search with slash but leaves editable fields alone', async () => {
     const user = userEvent.setup();
+    localStorage.setItem(
+      'tuenhi:pos:cart:10000000-0000-4000-8000-000000000099',
+      JSON.stringify({
+        items: [
+          {
+            productId: '10000000-0000-4000-8000-000000000001',
+            productName: 'Sữa hộp',
+            sku: 'SUA',
+            unitName: 'Hộp',
+            quantity: '1',
+            unitSalePrice: '50000',
+            lineDiscountAmount: '0',
+            lineOrder: 0,
+            onHandQty: '1',
+          },
+        ],
+        channelId: channels[0]!.id,
+        customerId: '',
+        orderDiscount: '0',
+        note: '',
+      }),
+    );
     renderPage();
     const search = await screen.findByRole('combobox', {
       name: 'Tìm sản phẩm',
@@ -332,11 +364,15 @@ describe('PosPage', () => {
     fireEvent.keyDown(window, { key: '/' });
     expect(search).toHaveFocus();
 
-    const note = screen.getByPlaceholderText('Ghi chú (nếu có)');
+    const note = await screen.findByLabelText('Ghi chú đơn hàng');
     await user.click(note);
     await user.keyboard('/');
     expect(note).toHaveValue('/');
     expect(search).not.toHaveFocus();
+
+    const lineNote = screen.getByLabelText('Ghi chú Sữa hộp');
+    await user.type(lineNote, 'Uống sau ăn');
+    expect(lineNote).toHaveValue('Uống sau ăn');
   });
 
   it('opens checkout with Ctrl+Enter when the editable cart has an item', async () => {
@@ -754,4 +790,68 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () {
     this.removeAttribute('open');
   };
+});
+
+describe('new cart after a held or sold order', () => {
+  const userId = '10000000-0000-4000-8000-000000000099';
+  const newKey = posCartSnapshotStorageKey(userId, { kind: 'NEW' });
+  const line = {
+    productId: '10000000-0000-4000-8000-000000000001',
+    productName: 'Sữa hộp',
+    sku: 'SUA',
+    unitName: 'Hộp',
+    quantity: '2',
+    unitSalePrice: '50000',
+    lineDiscountAmount: '0',
+    lineOrder: 0,
+    onHandQty: '0',
+  };
+  const snapshot = (serverVersion: number | null) => ({
+    version: 2,
+    userId,
+    identity: { kind: 'NEW' },
+    serverVersion,
+    revision: 1,
+    updatedAt: '2026-11-30T02:34:14.000Z',
+    lastWriterTabId: '80000000-0000-4000-8000-000000000001',
+    items: [line],
+    channelId: channels[0]!.id,
+    customerId: '',
+    orderDiscount: '0',
+    note: '',
+  });
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    mocks.salesList.mockResolvedValue({ items: [], nextCursor: null });
+    mocks.listBundles.mockResolvedValue([]);
+    mocks.listCustomers.mockResolvedValue({ items: [] });
+  });
+
+  it('does not copy a just-saved draft into the new cart before leaving it', async () => {
+    localStorage.setItem(newKey, JSON.stringify(snapshot(null)));
+    renderPage();
+    await screen.findByText('Sữa hộp');
+    // The command clears the new cart, then the draft lands before the route changes.
+    localStorage.removeItem(newKey);
+    act(() =>
+      mocks.commandArgs!.setDraft({
+        id: '20000000-0000-4000-8000-000000000001',
+        version: 1,
+        updatedAt: '2026-11-30T02:34:14.000Z',
+        lines: [],
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(localStorage.getItem(newKey)).toBeNull();
+  });
+
+  it('drops a leftover copy of a held order instead of restoring it', async () => {
+    localStorage.setItem(newKey, JSON.stringify(snapshot(3)));
+    renderPage();
+    expect(
+      await screen.findByText('Chưa có sản phẩm trong giỏ.'),
+    ).toBeVisible();
+    expect(screen.queryByText('Sữa hộp')).not.toBeInTheDocument();
+  });
 });

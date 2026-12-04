@@ -61,3 +61,38 @@ export function recoverAssetLoadOnce(
   void reloadFresh(target);
   return true;
 }
+
+const renderRecoveryKey = 'tuenhi:render-recovery';
+const RENDER_RECOVERY_WINDOW_MS = 60_000;
+
+/**
+ * A screen that failed to render usually recovers on a fresh load (a resumed
+ * tab with stale state). Reload once a minute at most per tab, so a lasting
+ * failure shows the error screen instead of looping.
+ */
+export function recoverRenderFailureOnce(
+  target: BrowserLike = window,
+  now = Date.now(),
+) {
+  if (!target.navigator.onLine) return false;
+  try {
+    const last = Number(target.sessionStorage.getItem(renderRecoveryKey));
+    if (last && now - last < RENDER_RECOVERY_WINDOW_MS) return false;
+    target.sessionStorage.setItem(renderRecoveryKey, String(now));
+  } catch {
+    return false;
+  }
+  void reloadFresh(target);
+  return true;
+}
+
+/**
+ * A short code safe to show on screen: the error type and, for React, its
+ * published error number. Never the message, which can carry query text.
+ */
+export function safeErrorCode(error: unknown) {
+  if (!(error instanceof Error)) return 'Unknown';
+  const react = /Minified React error #(\d+)/.exec(error.message);
+  const name = /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : 'Error';
+  return react ? `${name} React#${react[1]}` : name;
+}

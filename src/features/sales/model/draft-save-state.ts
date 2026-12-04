@@ -4,6 +4,7 @@ type Line = {
   quantity: string;
   lineDiscountAmount: string;
   unitSalePrice: string;
+  note?: string | null;
 };
 type Current = {
   items: Line[];
@@ -32,6 +33,7 @@ export function isDraftDirty(saved: Saved | null, current: Current): boolean {
       i.quantity,
       money(i.lineDiscountAmount),
       money(i.unitSalePrice),
+      i.note?.trim() ?? '',
     ]);
   return (
     JSON.stringify([

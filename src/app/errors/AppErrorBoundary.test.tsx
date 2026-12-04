@@ -10,6 +10,8 @@ function BrokenView(): ReactNode {
 describe('AppErrorBoundary', () => {
   it('shows a safe recovery screen without rendering the raw error', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Already reloaded in this tab a moment ago: the screen stays.
+    sessionStorage.setItem('tuenhi:render-recovery', String(Date.now()));
 
     render(
       <AppErrorBoundary>
@@ -26,5 +28,28 @@ describe('AppErrorBoundary', () => {
     expect(
       screen.queryByText(/app_private|select \*/i),
     ).not.toBeInTheDocument();
+    expect(screen.getByText(/Mã lỗi: Error/)).toBeVisible();
+  });
+
+  it('reloads once on a render failure, then keeps the screen', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      reload,
+    });
+    sessionStorage.clear();
+    const first = render(
+      <AppErrorBoundary>
+        <BrokenView />
+      </AppErrorBoundary>,
+    );
+    first.unmount();
+    render(
+      <AppErrorBoundary>
+        <BrokenView />
+      </AppErrorBoundary>,
+    );
+    return vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

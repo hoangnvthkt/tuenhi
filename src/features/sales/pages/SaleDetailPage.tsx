@@ -269,6 +269,11 @@ export function SaleDetailPage() {
                 {formatViNumber(line.quantity)} {line.unitName} ×{' '}
                 {money(line.unitSalePrice)}
               </p>
+              {line.note ? (
+                <p className="text-sm whitespace-pre-wrap text-slate-600">
+                  Ghi chú: {line.note}
+                </p>
+              ) : null}
               {Number(line.lineDiscountAmount) +
                 Number(line.allocatedOrderDiscount) >
               0 ? (
