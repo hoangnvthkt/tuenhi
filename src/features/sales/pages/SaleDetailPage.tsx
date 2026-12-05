@@ -265,19 +265,19 @@ export function SaleDetailPage() {
                 )}
                 <span>{money(line.netAmount)}</span>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm">
                 {formatViNumber(line.quantity)} {line.unitName} ×{' '}
                 {money(line.unitSalePrice)}
               </p>
               {line.note ? (
-                <p className="text-sm whitespace-pre-wrap text-slate-600">
+                <p className="text-sm whitespace-pre-wrap">
                   Ghi chú: {line.note}
                 </p>
               ) : null}
               {Number(line.lineDiscountAmount) +
                 Number(line.allocatedOrderDiscount) >
               0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs">
                   Giảm giá:{' '}
                   {money(
                     String(
@@ -362,7 +362,7 @@ export function SaleDetailPage() {
           ) : null}
         </div>
         {invoice.store.invoiceFooter ? (
-          <p className="mt-5 text-center text-sm text-slate-600">
+          <p className="mt-5 text-center text-sm">
             {invoice.store.invoiceFooter}
           </p>
         ) : null}

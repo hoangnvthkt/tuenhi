@@ -133,7 +133,7 @@ export function DraftPrintDialog({
                 >
                   <td className="py-2">
                     <p>{line.productName}</p>
-                    <p className="text-slate-600">
+                    <p>
                       {line.sku} · {line.unitName} ·{' '}
                       {formatPosMoney(line.unitSalePrice)}
                     </p>
